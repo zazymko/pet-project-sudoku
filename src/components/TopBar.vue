@@ -7,129 +7,93 @@
         <span class="difficulty-label">{{ capitalizedDifficulty }}</span>
       </div>
     </div>
-    
+
     <!-- Center section: Timer -->
     <div class="center-section">
       <div class="timer-display" :class="{ 'timer-complete': isComplete }">
         <svg class="timer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <span class="timer-text">{{ formattedTime }}</span>
-        <button
-          v-if="!isComplete"
-          :class="pauseButtonClasses"
-          @click="toggleTimer"
-          :title="isTimerRunning ? 'Pause timer' : 'Resume timer'"
-        >
+        <button v-if="!isComplete" :class="pauseButtonClasses" @click="toggleTimer"
+          :title="isTimerRunning ? 'Pause timer' : 'Resume timer'">
           <svg v-if="isTimerRunning" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
           </svg>
           <svg v-else class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z"/>
+            <path d="M8 5v14l11-7z" />
           </svg>
         </button>
       </div>
     </div>
-    
+
     <!-- Right section: Game controls -->
     <div class="right-section">
       <div class="game-controls">
         <!-- Difficulty selector -->
         <div class="difficulty-selector">
           <label for="difficulty" class="sr-only">Difficulty</label>
-          <select
-            id="difficulty"
-            :value="difficulty"
-            @change="handleDifficultyChange"
-            class="difficulty-select"
-          >
+          <select id="difficulty" :value="difficulty" @change="handleDifficultyChange" class="difficulty-select">
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
           </select>
         </div>
-        
+
         <!-- Action buttons -->
-        <button
-          :class="actionButtonClasses('new')"
-          @click="newGame"
-          title="Start a new game"
-        >
+        <button :class="actionButtonClasses('new')" @click="newGame" title="Start a new game">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M12 4v16m8-8H4" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
           New
         </button>
-        
-        <button
-          :class="actionButtonClasses('reset')"
-          @click="resetGame"
-          :disabled="!hasProgress"
-          title="Reset to initial state"
-        >
+
+        <button :class="actionButtonClasses('reset')" @click="resetGame" :disabled="!hasProgress"
+          title="Reset to initial state">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0V9a8 8 0 1115.356 2M15 15v5h5" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0V9a8 8 0 1115.356 2M15 15v5h5" />
           </svg>
           Reset
         </button>
-        
-        <button
-          :class="actionButtonClasses('check')"
-          @click="checkSolution"
-          :disabled="!hasProgress || isComplete"
-          title="Check current solution"
-        >
+
+        <button :class="actionButtonClasses('check')" @click="checkSolution" :disabled="!hasProgress || isComplete"
+          title="Check current solution">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           Check
         </button>
-        
-        <button
-          :class="actionButtonClasses('solve')"
-          @click="solveGame"
-          :disabled="isComplete"
-          title="Show solution"
-        >
+
+        <button :class="actionButtonClasses('solve')" @click="solveGame" :disabled="isComplete" title="Show solution">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M13 10V3L4 14h7v7l9-11h-7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
           Solve
         </button>
-        
-        <button
-          :class="actionButtonClasses('help')"
-          @click="showHelp"
-          title="Show tutorial"
-        >
+
+        <button :class="actionButtonClasses('help')" @click="showHelp" title="Show tutorial">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           Help
         </button>
       </div>
     </div>
-    
+
     <!-- Theme toggle -->
     <div class="theme-section">
-      <button
-        :class="themeButtonClasses"
-        @click="toggleTheme"
-        title="Toggle dark/light theme"
-      >
+      <button :class="themeButtonClasses" @click="toggleTheme" title="Toggle dark/light theme">
         <svg v-if="isDark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
         <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       </button>
     </div>
@@ -174,16 +138,16 @@ const capitalizedDifficulty = computed(() => {
 })
 
 const pauseButtonClasses = computed(() => [
-  'ml-2 p-1 rounded text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
+  'ml-2 p-1 rounded text-ui-text hover:text-brand dark:hover:text-brand-light',
   'transition-colors duration-200',
-  'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50'
+  'focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50'
 ])
 
 const themeButtonClasses = computed(() => [
   'p-2 rounded-lg transition-colors duration-200',
-  'text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
-  'hover:bg-gray-100 dark:hover:bg-gray-700',
-  'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50'
+  'text-ui-text hover:text-brand dark:hover:text-brand-light',
+  'hover:bg-ui-background dark:hover:bg-ui-background-dark/50',
+  'focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50'
 ])
 
 function actionButtonClasses(type: string) {
@@ -193,37 +157,38 @@ function actionButtonClasses(type: string) {
     'focus:outline-none focus:ring-2 focus:ring-opacity-50',
     'disabled:opacity-50 disabled:cursor-not-allowed'
   ]
-  
+
   switch (type) {
     case 'new':
       return [
         ...baseClasses,
-        'bg-green-500 text-white hover:bg-green-600 active:bg-green-700',
-        'focus:ring-green-500'
+        'bg-success text-white hover:bg-success-dark active:bg-success-dark',
+        'focus:ring-success'
       ]
     case 'reset':
       return [
         ...baseClasses,
-        'bg-yellow-500 text-white hover:bg-yellow-600 active:bg-yellow-700',
-        'focus:ring-yellow-500'
+        'bg-warning text-white hover:bg-warning-dark active:bg-warning-dark',
+        'focus:ring-warning'
       ]
     case 'check':
       return [
         ...baseClasses,
-        'bg-blue-500 text-white hover:bg-blue-600 active:bg-blue-700',
-        'focus:ring-blue-500'
+        'bg-brand text-white hover:bg-brand-light active:bg-brand-dark',
+        'focus:ring-brand'
       ]
     case 'solve':
       return [
         ...baseClasses,
-        'bg-purple-500 text-white hover:bg-purple-600 active:bg-purple-700',
-        'focus:ring-purple-500'
+        'bg-danger text-white hover:bg-danger-dark active:bg-danger-dark',
+        'focus:ring-danger'
       ]
     case 'help':
       return [
         ...baseClasses,
-        'bg-gray-500 text-white hover:bg-gray-600 active:bg-gray-700',
-        'focus:ring-gray-500'
+        'bg-ui-background-light text-ui-text-light hover:bg-ui-background dark:hover:bg-ui-background-dark',
+        'border border-ui-border dark:border-ui-border-dark',
+        'focus:ring-brand'
       ]
     default:
       return baseClasses
@@ -267,8 +232,7 @@ function showHelp() {
 
 <style scoped>
 .top-bar {
-  @apply flex items-center justify-between gap-4 p-4 
-         bg-white dark:bg-gray-800 shadow-lg rounded-lg mb-6;
+  @apply flex items-center justify-between gap-4 p-4 bg-ui-background dark:bg-ui-background-dark shadow-lg rounded-xl mb-6;
 }
 
 .left-section {
@@ -276,12 +240,11 @@ function showHelp() {
 }
 
 .game-title {
-  @apply text-2xl font-bold text-gray-800 dark:text-white;
+  @apply text-2xl font-bold text-ui-text-light dark:text-ui-text-dark;
 }
 
 .difficulty-badge {
-  @apply px-3 py-1 rounded-full text-sm font-medium;
-  @apply bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200;
+  @apply px-3 py-1 rounded-full text-sm font-medium bg-brand/10 text-brand-dark dark:text-brand-light;
 }
 
 .center-section {
@@ -289,12 +252,11 @@ function showHelp() {
 }
 
 .timer-display {
-  @apply flex items-center gap-2 px-4 py-2 rounded-lg
-         bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white;
+  @apply flex items-center gap-2 px-4 py-2 rounded-lg bg-ui-background-light dark:bg-ui-background-dark text-ui-text-light dark:text-ui-text-dark;
 }
 
 .timer-display.timer-complete {
-  @apply bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200;
+  @apply bg-success/10 text-success-dark dark:text-success;
 }
 
 .timer-icon {
@@ -318,9 +280,7 @@ function showHelp() {
 }
 
 .difficulty-select {
-  @apply px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600
-         bg-white dark:bg-gray-700 text-gray-800 dark:text-white
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50;
+  @apply px-3 py-2 rounded-lg border border-ui-border dark:border-ui-border-dark bg-ui-background-light dark:bg-ui-background-dark text-ui-text-light dark:text-ui-text-dark focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50;
 }
 
 .theme-section {
@@ -332,27 +292,27 @@ function showHelp() {
   .top-bar {
     @apply flex-wrap gap-3 p-3;
   }
-  
+
   .left-section {
     @apply order-1 flex-shrink-0;
   }
-  
+
   .theme-section {
     @apply order-2 ml-auto;
   }
-  
+
   .center-section {
     @apply order-3 w-full justify-center;
   }
-  
+
   .right-section {
     @apply order-4 w-full justify-center;
   }
-  
+
   .game-controls {
     @apply flex-wrap justify-center gap-1;
   }
-  
+
   .game-controls button {
     @apply px-2 py-1.5 text-xs;
   }
@@ -362,11 +322,11 @@ function showHelp() {
   .game-title {
     @apply text-xl;
   }
-  
+
   .timer-text {
     @apply text-base;
   }
-  
+
   .difficulty-select {
     @apply px-2 py-1 text-sm;
   }

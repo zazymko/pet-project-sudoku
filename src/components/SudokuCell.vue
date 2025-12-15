@@ -1,10 +1,5 @@
 <template>
-  <div
-    :class="cellClasses"
-    @click="handleClick"
-    @keydown="handleKeydown"
-    tabindex="0"
-  >
+  <div :class="cellClasses" @click="handleClick" @keydown="handleKeydown" tabindex="0">
     <span v-if="displayValue" class="cell-value">
       {{ displayValue }}
     </span>
@@ -38,19 +33,19 @@ const displayValue = computed(() => {
 
 const cellClasses = computed(() => {
   const classes = ['sudoku-cell']
-  
+
   if (props.isActive) classes.push('active')
   if (props.isHighlighted) classes.push('highlighted')
   if (props.hasConflict) classes.push('conflict')
   if (props.isGiven) classes.push('given')
   if (props.value === 0) classes.push('empty')
-  
+
   // Add border classes for 3x3 box separation
   if (props.row % 3 === 0 && props.row !== 0) classes.push('border-t-2')
   if (props.col % 3 === 0 && props.col !== 0) classes.push('border-l-2')
   if (props.row === 8) classes.push('border-b-2')
   if (props.col === 8) classes.push('border-r-2')
-  
+
   return classes
 })
 
@@ -65,13 +60,13 @@ function handleKeydown(event: KeyboardEvent) {
     emit('input', props.row, props.col, value)
     event.preventDefault()
   }
-  
+
   // Handle clear
   if (event.key === 'Backspace' || event.key === 'Delete') {
     emit('input', props.row, props.col, 0)
     event.preventDefault()
   }
-  
+
   // Handle navigation
   if (event.key.startsWith('Arrow')) {
     // Let parent handle navigation
@@ -82,32 +77,27 @@ function handleKeydown(event: KeyboardEvent) {
 
 <style scoped>
 .sudoku-cell {
-  @apply relative w-12 h-12 border border-gray-300 dark:border-gray-600 
-         flex items-center justify-center text-lg font-semibold
-         bg-white dark:bg-gray-800 text-gray-800 dark:text-white
-         transition-all duration-200 cursor-pointer select-none
-         hover:bg-blue-50 dark:hover:bg-blue-900/20
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50;
+  @apply relative w-12 h-12 border border-ui-border dark:border-ui-border-dark flex items-center justify-center text-lg font-semibold bg-ui-background-light dark:bg-ui-background-dark text-ui-text-light dark:text-ui-text-dark transition-all duration-200 cursor-pointer select-none hover:bg-brand/10 dark:hover:bg-brand-dark/20 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50;
 }
 
 .sudoku-cell.active {
-  @apply bg-blue-100 dark:bg-blue-900/40 border-blue-500 ring-2 ring-blue-500 ring-opacity-50;
+  @apply bg-brand/20 dark:bg-brand-dark/30 border-brand ring-2 ring-brand ring-opacity-50;
 }
 
 .sudoku-cell.highlighted {
-  @apply bg-blue-50 dark:bg-blue-900/20;
+  @apply bg-brand/5 dark:bg-brand-dark/10;
 }
 
 .sudoku-cell.conflict {
-  @apply bg-red-100 dark:bg-red-900/40 border-red-500 text-red-700 dark:text-red-300;
+  @apply bg-danger/20 dark:bg-danger-dark/30 border-danger text-danger-dark dark:text-danger;
 }
 
 .sudoku-cell.given {
-  @apply bg-gray-100 dark:bg-gray-700 font-bold cursor-default;
+  @apply bg-ui-background dark:bg-ui-background-dark font-bold cursor-not-allowed;
 }
 
 .sudoku-cell.given:hover {
-  @apply bg-gray-100 dark:bg-gray-700;
+  @apply bg-ui-background dark:bg-ui-background-dark;
 }
 
 .sudoku-cell.empty .cell-value {
@@ -120,38 +110,34 @@ function handleKeydown(event: KeyboardEvent) {
 
 /* 3x3 box borders */
 .sudoku-cell.border-t-2 {
-  border-top-width: 2px;
-  border-top-color: theme('colors.gray.800');
+  border-top-color: theme('colors.ui.text.light');
 }
 
 .dark .sudoku-cell.border-t-2 {
-  border-top-color: theme('colors.gray.200');
+  border-top-color: theme('colors.ui.text.dark');
 }
 
 .sudoku-cell.border-l-2 {
-  border-left-width: 2px;
-  border-left-color: theme('colors.gray.800');
+  border-left-color: theme('colors.ui.text.light');
 }
 
 .dark .sudoku-cell.border-l-2 {
-  border-left-color: theme('colors.gray.200');
+  border-left-color: theme('colors.ui.text.dark');
 }
 
 .sudoku-cell.border-b-2 {
-  border-bottom-width: 2px;
-  border-bottom-color: theme('colors.gray.800');
+  border-bottom-color: theme('colors.ui.text.light');
 }
 
 .dark .sudoku-cell.border-b-2 {
-  border-bottom-color: theme('colors.gray.200');
+  border-bottom-color: theme('colors.ui.text.dark');
 }
 
 .sudoku-cell.border-r-2 {
-  border-right-width: 2px;
-  border-right-color: theme('colors.gray.800');
+  border-right-color: theme('colors.ui.text.light');
 }
 
 .dark .sudoku-cell.border-r-2 {
-  border-right-color: theme('colors.gray.200');
+  border-right-color: theme('colors.ui.text.dark');
 }
 </style>

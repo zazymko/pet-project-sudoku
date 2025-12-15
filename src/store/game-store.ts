@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed, readonly } from 'vue'
-import type { GameState, SudokuGrid, GivensMask, Difficulty } from '@/core/types'
 import { generatePuzzle } from '@/core/sudoku-generator'
-import { findConflicts, isSolved, copyGrid } from '@/core/sudoku-validator'
+import { solvePuzzle } from '@/core/sudoku-solver'
+import { findConflicts, copyGrid, isValidGrid, isSolved } from '@/core/sudoku-validator'
+import type { SudokuGrid, GivensMask, Difficulty, GameState, CellChange, SudokuNotes } from '@/core/types'
 import { getStorageItem, setStorageItem, removeStorageItem } from '@/utils/localStorage'
-import { STORAGE_KEYS } from '@/utils/constants'
+import { STORAGE_KEYS, TIMER_INTERVAL } from '@/utils/constants'
 
 export const useGameStore = defineStore('game', () => {
   // State - Initialize with empty 9x9 grids
@@ -18,6 +19,8 @@ export const useGameStore = defineStore('game', () => {
   const activeCell = ref<{ row: number; col: number } | null>(null)
   const isTimerRunning = ref<boolean>(false)
   const conflicts = ref<Set<string>>(new Set())
+  const history = ref<CellChange[]>([]) // New: History of cell changes
+  const notes = ref<SudokuNotes>(Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set()))) // New: Pencil marks
 
   // Timer interval reference
   let timerInterval: ReturnType<typeof setInterval> | null = null
@@ -40,7 +43,9 @@ export const useGameStore = defineStore('game', () => {
     startTime: startTime.value,
     elapsedTime: elapsedTime.value,
     isComplete: isComplete.value,
-    activeCell: activeCell.value
+    activeCell: activeCell.value,
+    history: history.value,
+    notes: notes.value.map(row => row.map(set => Array.from(set))), // Convert Set to Array for storage
   }))
 
   // Actions
@@ -61,12 +66,11 @@ export const useGameStore = defineStore('game', () => {
     isComplete.value = false
     activeCell.value = null
     conflicts.value = new Set()
+    history.value = [] // Reset history
+    notes.value = Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set())) // Reset notes
     
     // Start timer
     startTimer()
-    
-    // Auto-save
-    saveGame()
   }
 
   function resetGame() {
@@ -87,6 +91,8 @@ export const useGameStore = defineStore('game', () => {
     isComplete.value = false
     activeCell.value = null
     conflicts.value = new Set()
+    history.value = [] // Clear history on reset
+    notes.value = Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set())) // Clear notes on reset
     
     // Restart timer if it was running
     if (isTimerRunning.value) {
@@ -113,6 +119,21 @@ export const useGameStore = defineStore('game', () => {
     // Check bounds
     if (row < 0 || row >= 9 || col < 0 || col >= 9) return false
     if (value < 0 || value > 9) return false
+
+    const oldValue = grid.value[row][col]
+    if (oldValue === value) return true // No change
+    
+    // Add to history if value changes
+    history.value.push({
+      row,
+      col,
+      oldValue,
+      newValue: value,
+      timestamp: Date.now(),
+    })
+
+    // Clear notes for this cell when a number is placed
+    notes.value[row][col].clear()
     
     // Set value
     grid.value[row][col] = value
@@ -131,6 +152,19 @@ export const useGameStore = defineStore('game', () => {
 
   function clearCell(row: number, col: number) {
     return setCellValue(row, col, 0)
+  }
+
+  function toggleNote(row: number, col: number, value: number) {
+    // Can only toggle notes on non-given, empty cells
+    if (givensMask.value[row][col] || grid.value[row][col] !== 0) return
+    
+    const cellNotes = notes.value[row][col]
+    if (cellNotes.has(value)) {
+      cellNotes.delete(value)
+    } else {
+      cellNotes.add(value)
+    }
+    saveGame()
   }
 
   function updateConflicts() {
@@ -160,6 +194,8 @@ export const useGameStore = defineStore('game', () => {
     isComplete.value = true
     stopTimer()
     conflicts.value = new Set()
+    history.value = [] // Clear history when solved
+    notes.value = Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set())) // Clear notes when solved
     
     // Auto-save
     saveGame()
@@ -179,6 +215,11 @@ export const useGameStore = defineStore('game', () => {
     startTime.value = Date.now() - (elapsedTime.value * 1000)
     
     timerInterval = setInterval(() => {
+      // Pause timer when tab is not visible (Page Visibility API)
+      if (document.hidden) {
+        return
+      }
+      
       if (!isComplete.value) {
         elapsedTime.value = Math.floor((Date.now() - startTime.value) / 1000)
         
@@ -188,6 +229,25 @@ export const useGameStore = defineStore('game', () => {
         }
       }
     }, 1000)
+    
+    // Handle page visibility changes
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
+  
+  function handleVisibilityChange() {
+    if (document.hidden) {
+      // Tab is hidden - pause timer by adjusting startTime
+      if (isTimerRunning.value && !isComplete.value) {
+        // Save current elapsed time
+        elapsedTime.value = Math.floor((Date.now() - startTime.value) / 1000)
+        saveGame()
+      }
+    } else {
+      // Tab is visible again - resume timer
+      if (isTimerRunning.value && !isComplete.value) {
+        startTime.value = Date.now() - (elapsedTime.value * 1000)
+      }
+    }
   }
 
   function stopTimer() {
@@ -196,6 +256,7 @@ export const useGameStore = defineStore('game', () => {
       timerInterval = null
     }
     isTimerRunning.value = false
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 
   function pauseTimer() {
@@ -210,7 +271,12 @@ export const useGameStore = defineStore('game', () => {
 
   function saveGame() {
     const state = gameState.value
-    setStorageItem(STORAGE_KEYS.GAME_STATE, state)
+    // Ensure notes (Set<number>[][]) are converted to Array<number>[][] for storage
+    const serializableState = {
+      ...state,
+      notes: state.notes.map(row => row.map(notesSet => Array.from(notesSet))), 
+    }
+    setStorageItem(STORAGE_KEYS.GAME_STATE, serializableState)
   }
 
   function loadGame(): boolean {
@@ -233,6 +299,10 @@ export const useGameStore = defineStore('game', () => {
       elapsedTime.value = savedState.elapsedTime
       isComplete.value = savedState.isComplete
       activeCell.value = savedState.activeCell
+      history.value = savedState.history || [] // Restore history
+      notes.value = savedState.notes
+        ? savedState.notes.map(row => row.map(notesArray => Array.isArray(notesArray) ? new Set(notesArray) : new Set()))
+        : Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set()))
       
       // Update conflicts
       updateConflicts()
@@ -277,7 +347,8 @@ export const useGameStore = defineStore('game', () => {
         activeCell.value.col === col ||
         (Math.floor(activeCell.value.row / 3) === Math.floor(row / 3) && 
          Math.floor(activeCell.value.col / 3) === Math.floor(col / 3))
-      ))
+      )),
+      notes: Array.from(notes.value[row][col]) // Return notes as array
     }
   }
 
@@ -311,16 +382,19 @@ export const useGameStore = defineStore('game', () => {
   function initialize() {
     // Try to load saved game on initialization
     if (!loadGame()) {
-      // No saved game, start with empty state
+      // No saved game, start with empty state and reset history/notes
       grid.value = Array(9).fill(null).map(() => Array(9).fill(0))
       givensMask.value = Array(9).fill(null).map(() => Array(9).fill(false))
       solution.value = Array(9).fill(null).map(() => Array(9).fill(0))
+      history.value = []
+      notes.value = Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set()))
     }
   }
 
   // Cleanup on store destruction
   function cleanup() {
     stopTimer()
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 
   return {
@@ -335,6 +409,8 @@ export const useGameStore = defineStore('game', () => {
     activeCell: readonly(activeCell),
     isTimerRunning: readonly(isTimerRunning),
     conflicts: readonly(conflicts),
+    history: readonly(history),
+    notes: readonly(notes),
     
     // Computed
     formattedTime,
@@ -347,6 +423,7 @@ export const useGameStore = defineStore('game', () => {
     setActiveCell,
     setCellValue,
     clearCell,
+    toggleNote, // New action for notes
     updateConflicts,
     checkCompletion,
     solveGame,

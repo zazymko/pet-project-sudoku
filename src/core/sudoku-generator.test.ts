@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { fc } from '@fast-check/vitest'
 import { 
   generateSolution, 
   generatePuzzle, 
@@ -8,9 +9,94 @@ import {
   estimateDifficulty
 } from './sudoku-generator'
 import { isSolved, isValidGrid } from './sudoku-validator'
-import { solvePuzzle } from './sudoku-solver'
+import { solvePuzzle, hasUniqueSolution } from './sudoku-solver'
 
 describe('Sudoku Generator', () => {
+  describe('property-based: difficulty and validity', () => {
+    // **Feature: sudoku-web-app, Property 6: Easy difficulty given count**
+    // **Validates: Requirements 2.1**
+    it('easy puzzles should have givens within configured range (Property 6)', () => {
+      const config = getDifficultyConfig()
+
+      fc.assert(
+        fc.property(fc.anything(), () => {
+          const { puzzle } = generatePuzzle('easy')
+          const givens = countGivens(puzzle)
+
+          expect(givens).toBeGreaterThanOrEqual(config.easy.minGivens)
+          expect(givens).toBeLessThanOrEqual(config.easy.maxGivens)
+        }),
+        { numRuns: 30 }
+      )
+    })
+
+    // **Feature: sudoku-web-app, Property 7: Medium difficulty given count**
+    // **Validates: Requirements 2.2**
+    it('medium puzzles should have givens within configured range (Property 7)', () => {
+      const config = getDifficultyConfig()
+
+      fc.assert(
+        fc.property(fc.anything(), () => {
+          const { puzzle } = generatePuzzle('medium')
+          const givens = countGivens(puzzle)
+
+          expect(givens).toBeGreaterThanOrEqual(config.medium.minGivens)
+          expect(givens).toBeLessThanOrEqual(config.medium.maxGivens)
+        }),
+        { numRuns: 30 }
+      )
+    })
+
+    // **Feature: sudoku-web-app, Property 8: Hard difficulty given count**
+    // **Validates: Requirements 2.3**
+    it('hard puzzles should have givens within configured range (Property 8)', { timeout: 15_000 }, () => {
+      const config = getDifficultyConfig()
+
+      fc.assert(
+        fc.property(fc.anything(), () => {
+          const { puzzle } = generatePuzzle('hard')
+          const givens = countGivens(puzzle)
+
+          expect(givens).toBeGreaterThanOrEqual(config.hard.minGivens)
+          expect(givens).toBeLessThanOrEqual(config.hard.maxGivens)
+        }),
+        { numRuns: 30 }
+      )
+    })
+
+    // **Feature: sudoku-web-app, Property 9: Puzzle validity**
+    // **Validates: Requirements 2.4**
+    it('generated puzzles should have exactly one valid solution (Property 9)', () => {
+      fc.assert(
+        fc.property(
+          fc.constantFrom<'easy' | 'medium' | 'hard'>('easy', 'medium', 'hard'),
+          (difficulty) => {
+            const { puzzle, solution } = generatePuzzle(difficulty)
+
+            // Solution returned by generator must be a fully solved, valid grid
+            expect(isSolved(solution)).toBe(true)
+            expect(isValidGrid(solution)).toBe(true)
+
+            // Puzzle must be solvable
+            const solvedPuzzle = solvePuzzle(puzzle)
+            expect(solvedPuzzle).not.toBeNull()
+
+            if (solvedPuzzle) {
+              expect(isSolved(solvedPuzzle)).toBe(true)
+              expect(isValidGrid(solvedPuzzle)).toBe(true)
+            }
+
+            // Property 9: Puzzle must have exactly one valid solution
+            // Note: hasUniqueSolution is checked during puzzle generation,
+            // so this should always be true for generated puzzles
+            expect(hasUniqueSolution(puzzle)).toBe(true)
+          }
+        ),
+        { numRuns: 10 } // kept low due to cost of hasUniqueSolution
+      )
+    })
+  })
+
   describe('generateSolution', () => {
     it('should generate a valid complete solution', () => {
       const solution = generateSolution()

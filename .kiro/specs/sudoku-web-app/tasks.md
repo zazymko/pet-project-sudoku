@@ -211,19 +211,19 @@
   - Optimize performance and bundle size
   - _Requirements: 8.3, 8.4, 8.5_
 
-- [ ]* 10.1 Write property test for number pad input
+- [x] 10.1 Write property test for number pad input
   - **Property 30: Number pad input**
   - **Validates: Requirements 8.3**
 
-- [ ]* 10.2 Write property test for erase button functionality
+- [x] 10.2 Write property test for erase button functionality
   - **Property 31: Erase button functionality**
   - **Validates: Requirements 8.4**
 
-- [ ]* 10.3 Write property test for keyboard navigation
+- [x] 10.3 Write property test for keyboard navigation
   - **Property 32: Keyboard navigation**
   - **Validates: Requirements 8.5**
 
-- [ ]* 10.4 Write integration tests
+- [x] 10.4 Write integration tests
   - Test complete game flow from start to finish
   - Test tutorial flow and user onboarding
   - Test responsive behavior across devices

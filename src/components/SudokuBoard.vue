@@ -1,23 +1,10 @@
 <template>
   <div class="sudoku-board" @keydown="handleKeydown">
-    <div 
-      v-for="(row, rowIndex) in 9" 
-      :key="`row-${rowIndex}`"
-      class="sudoku-row"
-    >
-      <SudokuCell
-        v-for="(col, colIndex) in 9"
-        :key="`cell-${rowIndex}-${colIndex}`"
-        :value="grid[rowIndex][colIndex]"
-        :is-given="givensMask[rowIndex][colIndex]"
-        :is-active="isActiveCell(rowIndex, colIndex)"
-        :is-highlighted="isHighlightedCell(rowIndex, colIndex)"
-        :has-conflict="hasConflict(rowIndex, colIndex)"
-        :row="rowIndex"
-        :col="colIndex"
-        @click="handleCellClick"
-        @input="handleCellInput"
-      />
+    <div v-for="(row, rowIndex) in 9" :key="`row-${rowIndex}`" class="sudoku-row">
+      <SudokuCell v-for="(col, colIndex) in 9" :key="`cell-${rowIndex}-${colIndex}`" :value="grid[rowIndex][colIndex]"
+        :is-given="givensMask[rowIndex][colIndex]" :is-active="isActiveCell(rowIndex, colIndex)"
+        :is-highlighted="isHighlightedCell(rowIndex, colIndex)" :has-conflict="hasConflict(rowIndex, colIndex)"
+        :row="rowIndex" :col="colIndex" @click="handleCellClick" @input="handleCellInput" />
     </div>
   </div>
 </template>
@@ -28,10 +15,10 @@ import SudokuCell from './SudokuCell.vue'
 import type { SudokuGrid, GivensMask } from '@/core/types'
 
 interface Props {
-  grid: SudokuGrid
-  givensMask: GivensMask
+  grid: ReadonlyArray<ReadonlyArray<number>>
+  givensMask: ReadonlyArray<ReadonlyArray<boolean>>
   activeCell: { row: number; col: number } | null
-  conflicts: Set<string>
+  conflicts: ReadonlySet<string>
 }
 
 interface Emits {
@@ -45,30 +32,30 @@ const emit = defineEmits<Emits>()
 
 const relatedCells = computed(() => {
   if (!props.activeCell) return new Set<string>()
-  
+
   const related = new Set<string>()
   const { row, col } = props.activeCell
-  
+
   // Same row
   for (let c = 0; c < 9; c++) {
     related.add(`${row},${c}`)
   }
-  
+
   // Same column
   for (let r = 0; r < 9; r++) {
     related.add(`${r},${col}`)
   }
-  
+
   // Same 3x3 box
   const boxStartRow = Math.floor(row / 3) * 3
   const boxStartCol = Math.floor(col / 3) * 3
-  
+
   for (let r = boxStartRow; r < boxStartRow + 3; r++) {
     for (let c = boxStartCol; c < boxStartCol + 3; c++) {
       related.add(`${r},${c}`)
     }
   }
-  
+
   return related
 })
 
@@ -78,10 +65,10 @@ function isActiveCell(row: number, col: number): boolean {
 
 function isHighlightedCell(row: number, col: number): boolean {
   if (!props.activeCell) return false
-  
+
   // Active cell is always highlighted
   if (isActiveCell(row, col)) return true
-  
+
   // Related cells are highlighted
   return relatedCells.value.has(`${row},${col}`)
 }
@@ -100,11 +87,11 @@ function handleCellInput(row: number, col: number, value: number) {
 
 function handleKeydown(event: KeyboardEvent) {
   if (!props.activeCell) return
-  
+
   const { row, col } = props.activeCell
   let newRow = row
   let newCol = col
-  
+
   switch (event.key) {
     case 'ArrowUp':
       newRow = Math.max(0, row - 1)
@@ -121,7 +108,7 @@ function handleKeydown(event: KeyboardEvent) {
     default:
       return // Don't prevent default for other keys
   }
-  
+
   if (newRow !== row || newCol !== col) {
     emit('cell-click', newRow, newCol)
     event.preventDefault()
@@ -131,8 +118,7 @@ function handleKeydown(event: KeyboardEvent) {
 
 <style scoped>
 .sudoku-board {
-  @apply inline-block bg-gray-800 dark:bg-gray-200 p-2 rounded-lg shadow-lg
-         focus:outline-none;
+  @apply inline-block bg-ui-background-light dark:bg-ui-background-dark border border-ui-border dark:border-ui-border-dark p-2 rounded-lg shadow-lg focus:outline-none;
 }
 
 .sudoku-row {
@@ -149,18 +135,18 @@ function handleKeydown(event: KeyboardEvent) {
 
 /* Ensure proper 3x3 box separation */
 .sudoku-row:nth-child(3n) .sudoku-cell {
-  @apply border-b-2 border-gray-800 dark:border-gray-200;
+  @apply border-b-2 border-ui-text-light dark:border-ui-text-dark;
 }
 
 .sudoku-row:last-child .sudoku-cell {
-  @apply border-b border-gray-300 dark:border-gray-600;
+  @apply border-b border-ui-border dark:border-ui-border-dark;
 }
 
 .sudoku-cell:nth-child(3n) {
-  @apply border-r-2 border-gray-800 dark:border-gray-200;
+  @apply border-r-2 border-ui-text-light dark:border-ui-text-dark;
 }
 
 .sudoku-cell:last-child {
-  @apply border-r border-gray-300 dark:border-gray-600;
+  @apply border-r border-ui-border dark:border-ui-border-dark;
 }
 </style>

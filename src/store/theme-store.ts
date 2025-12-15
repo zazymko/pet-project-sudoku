@@ -7,8 +7,8 @@ import { STORAGE_KEYS, THEMES } from '@/utils/constants'
 export const useThemeStore = defineStore('theme', () => {
   // State
   const isDark = ref<boolean>(true) // Default to dark theme
-  const primaryColor = ref<string>('#3b82f6') // Blue-500
-  const accentColor = ref<string>('#1d4ed8') // Blue-700
+  const primaryColor = ref<string>('#6366f1') // brand.DEFAULT
+  const accentColor = ref<string>('#4338ca') // brand.dark
 
   // Computed
   const currentTheme = computed(() => isDark.value ? THEMES.DARK : THEMES.LIGHT)
@@ -131,29 +131,25 @@ export const useThemeStore = defineStore('theme', () => {
 
   function resetToDefaults() {
     isDark.value = true
-    primaryColor.value = '#3b82f6'
-    accentColor.value = '#1d4ed8'
+    primaryColor.value = '#6366f1'
+    accentColor.value = '#4338ca'
     applyTheme()
     savePreferences()
   }
 
   // Theme presets
   const themePresets = {
-    blue: {
-      primary: '#3b82f6',
-      accent: '#1d4ed8'
+    indigo: {
+      primary: '#6366f1',
+      accent: '#4338ca'
     },
-    green: {
-      primary: '#10b981',
-      accent: '#047857'
+    teal: {
+      primary: '#2dd4bf',
+      accent: '#14b8a6'
     },
-    purple: {
-      primary: '#8b5cf6',
-      accent: '#7c3aed'
-    },
-    red: {
-      primary: '#ef4444',
-      accent: '#dc2626'
+    rose: {
+      primary: '#f43f5e',
+      accent: '#e11d48'
     },
     orange: {
       primary: '#f97316',

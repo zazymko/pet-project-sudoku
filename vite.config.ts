@@ -14,7 +14,16 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
-    minify: 'terser'
+    minify: 'terser',
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three': ['three'],
+          'vendor': ['vue', 'pinia']
+        }
+      }
+    }
   },
   test: {
     globals: true,

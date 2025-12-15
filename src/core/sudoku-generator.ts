@@ -1,6 +1,6 @@
 import type { SudokuGrid, GivensMask, Difficulty, DifficultyConfig } from './types'
 import { createEmptyGrid, copyGrid, isValidPlacement } from './sudoku-validator'
-import { solve, solvePuzzle, hasUniqueSolution } from './sudoku-solver'
+import { solvePuzzle, hasUniqueSolution } from './sudoku-solver'
 
 // Difficulty configuration
 const DIFFICULTY_CONFIG: DifficultyConfig = {
@@ -111,26 +111,24 @@ export function makePuzzle(
   // Shuffle positions for random removal
   const shuffledPositions = shuffleArray(positions)
   
-  // Remove numbers until we reach target
+  // Remove numbers until we reach target, preserving unique solution
+  // This directly enforces:
+  // - Property 6/7/8: givens count within configured range
+  // - Property 9: exactly one valid solution
   let currentGivens = 81
-  
+
   for (const [row, col] of shuffledPositions) {
     if (currentGivens <= targetGivens) break
-    
-    // Try removing this number
+
     const originalValue = puzzle[row][col]
     puzzle[row][col] = 0
     givensMask[row][col] = false
-    
-    // Check if puzzle still has a unique solution
-    // For performance, we'll skip this check and just ensure solvability
-    const testSolution = solvePuzzle(puzzle)
-    
-    if (testSolution) {
-      // Keep the removal
+
+    // Require puzzle to stay solvable AND with unique solution
+    if (solvePuzzle(puzzle) && hasUniqueSolution(puzzle)) {
       currentGivens--
     } else {
-      // Restore the number
+      // Revert removal if it breaks solvability or uniqueness
       puzzle[row][col] = originalValue
       givensMask[row][col] = true
     }

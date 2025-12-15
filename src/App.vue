@@ -1,70 +1,45 @@
 <template>
-  <div 
-    id="app" 
-    class="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300"
-    @keydown="handleGlobalKeydown"
-    tabindex="0"
-  >
-    <div class="container mx-auto px-4 py-4 max-w-6xl">
+  <div id="app"
+    class="min-h-screen bg-ui-background-light dark:bg-ui-background-dark transition-colors duration-300 relative"
+    @keydown="handleGlobalKeydown" tabindex="0">
+    <div class="container mx-auto px-4 py-4 max-w-7xl relative z-10">
       <!-- Top Bar -->
-      <TopBar
-        :difficulty="gameStore.difficulty"
-        :elapsed-time="gameStore.elapsedTime"
-        :is-complete="gameStore.isComplete"
-        :is-timer-running="gameStore.isTimerRunning"
-        :has-progress="hasGameProgress"
-        :is-dark="themeStore.isDark"
-        @new-game="handleNewGame"
-        @reset-game="handleResetGame"
-        @check-solution="handleCheckSolution"
-        @solve-game="handleSolveGame"
-        @toggle-timer="handleToggleTimer"
-        @toggle-theme="themeStore.toggleTheme"
-        @show-help="handleShowHelp"
-      />
-      
+      <TopBar :difficulty="gameStore.difficulty" :elapsed-time="gameStore.elapsedTime"
+        :is-complete="gameStore.isComplete" :is-timer-running="gameStore.isTimerRunning" :has-progress="hasGameProgress"
+        :is-dark="themeStore.isDark" @new-game="handleNewGame" @reset-game="handleResetGame"
+        @check-solution="handleCheckSolution" @solve-game="handleSolveGame" @toggle-timer="handleToggleTimer"
+        @toggle-theme="themeStore.toggleTheme" @show-help="handleShowHelp" />
+
       <!-- Main Game Area -->
       <main class="game-layout">
         <!-- Game Board -->
         <div class="board-section">
-          <SudokuBoard
-            :grid="gameStore.grid"
-            :givens-mask="gameStore.givensMask"
-            :active-cell="gameStore.activeCell"
-            :conflicts="gameStore.conflicts"
-            @cell-click="handleCellClick"
-            @cell-input="handleCellInput"
-          />
-          
+          <SudokuBoard :grid="gameStore.grid" :givens-mask="gameStore.givensMask" :active-cell="gameStore.activeCell"
+            :conflicts="gameStore.conflicts" @cell-click="handleCellClick" @cell-input="handleCellInput" />
+
           <!-- Game Status -->
           <div v-if="gameStore.isComplete" class="victory-message">
             <div class="victory-content">
               <svg class="victory-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <h2 class="victory-title">Congratulations!</h2>
               <p class="victory-text">
                 You solved the puzzle in {{ gameStore.formattedTime }}
               </p>
-              <button
-                class="victory-button"
-                @click="handleNewGame(gameStore.difficulty)"
-              >
+              <button class="victory-button" @click="handleNewGame(gameStore.difficulty)">
                 Play Again
               </button>
             </div>
           </div>
         </div>
-        
+
         <!-- Control Panel -->
         <div class="control-panel">
-          <NumberPad
-            :disabled="gameStore.isComplete"
-            @number-select="handleNumberSelect"
-            @erase-click="handleEraseClick"
-          />
-          
+          <NumberPad :disabled="gameStore.isComplete" @number-select="handleNumberSelect"
+            @erase-click="handleEraseClick" />
+
           <!-- Game Info -->
           <div class="game-info">
             <div class="info-item">
@@ -82,7 +57,7 @@
               <span class="info-value">{{ progressPercentage }}%</span>
             </div>
           </div>
-          
+
           <!-- Continue Game Option -->
           <div v-if="showContinueOption" class="continue-game">
             <p class="continue-text">You have a saved game</p>
@@ -98,13 +73,10 @@
         </div>
       </main>
     </div>
-    
+
     <!-- Three.js Background -->
-    <ThreeBackground 
-      :is-enabled="true" 
-      :is-dark="themeStore.isDark" 
-    />
-    
+    <ThreeBackground :is-enabled="true" :is-dark="themeStore.isDark" />
+
     <!-- Tutorial Modal -->
     <TutorialModal />
   </div>
@@ -138,7 +110,7 @@ const hasGameProgress = computed(() => {
   if (!gameStore.grid || !gameStore.givensMask || gameStore.grid.length === 0) {
     return false
   }
-  
+
   for (let row = 0; row < 9; row++) {
     for (let col = 0; col < 9; col++) {
       if (!gameStore.givensMask[row][col] && gameStore.grid[row][col] !== 0) {
@@ -154,7 +126,7 @@ const progressPercentage = computed(() => {
   if (!gameStore.grid || gameStore.grid.length === 0) {
     return 0
   }
-  
+
   let filledCells = 0
   for (let row = 0; row < 9; row++) {
     for (let col = 0; col < 9; col++) {
@@ -217,7 +189,11 @@ function handleEraseClick() {
 
 function handleContinueGame() {
   showContinueOption.value = false
-  // Game is already loaded, just resume timer if needed
+  // Game should already be loaded from initialize, but ensure it's loaded
+  if (gameStore.hasSavedGame()) {
+    gameStore.loadGame()
+  }
+  // Resume timer if needed
   if (!gameStore.isComplete && !gameStore.isTimerRunning) {
     gameStore.resumeTimer()
   }
@@ -246,7 +222,7 @@ function handleGlobalKeydown(event: KeyboardEvent) {
     }
     return
   }
-  
+
   // Handle number input when a cell is active
   if (gameStore.activeCell && !gameStore.isComplete) {
     if (event.key >= '1' && event.key <= '9') {
@@ -263,7 +239,7 @@ function handleGlobalKeydown(event: KeyboardEvent) {
       event.preventDefault()
     }
   }
-  
+
   // Handle initial cell selection when no cell is active
   if (!gameStore.activeCell && (event.key >= '1' && event.key <= '9')) {
     // Find first empty cell and select it
@@ -283,11 +259,11 @@ function handleGlobalKeydown(event: KeyboardEvent) {
 
 function handleArrowNavigation(key: string) {
   if (!gameStore.activeCell) return
-  
+
   const { row, col } = gameStore.activeCell
   let newRow = row
   let newCol = col
-  
+
   switch (key) {
     case 'ArrowUp':
       newRow = Math.max(0, row - 1)
@@ -302,7 +278,7 @@ function handleArrowNavigation(key: string) {
       newCol = Math.min(8, col + 1)
       break
   }
-  
+
   if (newRow !== row || newCol !== col) {
     gameStore.setActiveCell(newRow, newCol)
   }
@@ -313,22 +289,34 @@ onMounted(() => {
   // Initialize stores
   gameStore.initialize()
   tutorialStore.initialize()
-  
-  // Check if there's a saved game
-  if (gameStore.hasSavedGame() && !hasGameProgress.value) {
-    showContinueOption.value = true
+
+  // Try to load saved game first
+  if (gameStore.hasSavedGame()) {
+    const loaded = gameStore.loadGame()
+    if (loaded) {
+      // Game loaded successfully
+      if (hasGameProgress.value) {
+        // Game has progress, show continue option
+        showContinueOption.value = true
+      }
+    } else {
+      // Failed to load saved game, start new one
+      if (!hasGameProgress.value) {
+        gameStore.newGame('easy')
+      }
+    }
   } else if (!hasGameProgress.value) {
     // No saved game and no progress, start a new game
     gameStore.newGame('easy')
   }
-  
+
   // Show tutorial for new users
-  if (tutorialStore.shouldShowTutorial() && !tutorialStore.hasSeenWelcome) {
+  if (tutorialStore.shouldShowTutorial()) {
     setTimeout(() => {
       tutorialStore.startTutorial()
     }, 1000) // Small delay to let the UI settle
   }
-  
+
   // Focus the app for keyboard navigation
   const appElement = document.getElementById('app')
   if (appElement) {
@@ -355,30 +343,27 @@ onMounted(() => {
 }
 
 .victory-content {
-  @apply bg-white dark:bg-gray-800 rounded-lg p-8 text-center shadow-2xl
-         max-w-md mx-4 animate-fade-in;
+  @apply bg-ui-background-light dark:bg-ui-background-dark rounded-lg p-8 text-center shadow-2xl max-w-md mx-4 animate-fade-in;
 }
 
 .victory-icon {
-  @apply w-16 h-16 mx-auto mb-4 text-green-500;
+  @apply w-16 h-16 mx-auto mb-4 text-success;
 }
 
 .victory-title {
-  @apply text-2xl font-bold text-gray-800 dark:text-white mb-2;
+  @apply text-2xl font-bold text-ui-text-light dark:text-ui-text-dark mb-2;
 }
 
 .victory-text {
-  @apply text-gray-600 dark:text-gray-300 mb-6;
+  @apply text-ui-text dark:text-ui-text-dark leading-relaxed mb-6;
 }
 
 .victory-button {
-  @apply px-6 py-3 bg-green-500 text-white rounded-lg font-medium
-         hover:bg-green-600 transition-colors duration-200
-         focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50;
+  @apply px-6 py-3 bg-success text-white rounded-lg font-medium hover:bg-success-dark transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-success focus:ring-opacity-50;
 }
 
 .game-info {
-  @apply bg-white dark:bg-gray-800 rounded-lg p-4 space-y-2;
+  @apply bg-ui-background dark:bg-ui-background-dark rounded-lg p-4 space-y-2 shadow-sm;
 }
 
 .info-item {
@@ -386,19 +371,19 @@ onMounted(() => {
 }
 
 .info-label {
-  @apply text-sm font-medium text-gray-600 dark:text-gray-400;
+  @apply text-sm font-medium text-ui-text dark:text-ui-text-dark;
 }
 
 .info-value {
-  @apply text-sm font-semibold text-gray-800 dark:text-white;
+  @apply text-sm font-semibold text-ui-text-light dark:text-ui-text-dark;
 }
 
 .continue-game {
-  @apply bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 text-center;
+  @apply bg-brand-light/10 dark:bg-brand-dark/20 rounded-lg p-4 text-center shadow-sm;
 }
 
 .continue-text {
-  @apply text-sm text-blue-800 dark:text-blue-200 mb-3;
+  @apply text-sm text-brand-dark dark:text-brand-light mb-3;
 }
 
 .continue-buttons {
@@ -406,15 +391,11 @@ onMounted(() => {
 }
 
 .continue-button {
-  @apply px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium
-         hover:bg-blue-600 transition-colors duration-200
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50;
+  @apply px-4 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand-light transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50;
 }
 
 .new-game-button {
-  @apply px-4 py-2 bg-gray-500 text-white rounded-lg text-sm font-medium
-         hover:bg-gray-600 transition-colors duration-200
-         focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50;
+  @apply px-4 py-2 bg-ui-background-light text-ui-text-light rounded-lg text-sm font-medium border border-ui-border dark:border-ui-border-dark hover:bg-ui-background dark:hover:bg-ui-background-dark transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-opacity-50;
 }
 
 /* Animations */
@@ -423,6 +404,7 @@ onMounted(() => {
     opacity: 0;
     transform: scale(0.9);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -443,7 +425,7 @@ onMounted(() => {
   .game-layout {
     @apply flex-col;
   }
-  
+
   .control-panel {
     @apply w-full max-w-md mx-auto;
   }

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, readonly } from 'vue'
-import type { TutorialState, TutorialStep, TutorialConfig, UserPreferences } from '@/core/types'
+import type { TutorialState, TutorialStep, UserPreferences } from '@/core/types'
 import { getStorageItem, setStorageItem } from '@/utils/localStorage'
 import { STORAGE_KEYS, TUTORIAL_VERSION } from '@/utils/constants'
 
@@ -116,7 +116,7 @@ export const useTutorialStore = defineStore('tutorial', () => {
   function startTutorial() {
     isActive.value = true
     currentStep.value = 0
-    hasSeenWelcome.value = true
+    // Don't set hasSeenWelcome here - it should only be set when tutorial is completed/closed/skipped
     saveState()
   }
 
@@ -177,6 +177,9 @@ export const useTutorialStore = defineStore('tutorial', () => {
       completedSteps.value.add(step.id)
     })
     
+    // Mark welcome as seen so tutorial doesn't show again after reload
+    hasSeenWelcome.value = true
+    
     saveState()
   }
 
@@ -189,6 +192,8 @@ export const useTutorialStore = defineStore('tutorial', () => {
 
   function closeTutorial() {
     isActive.value = false
+    // Mark welcome as seen when user closes tutorial
+    hasSeenWelcome.value = true
     saveState()
   }
 
@@ -243,7 +248,7 @@ export const useTutorialStore = defineStore('tutorial', () => {
     
     preferences.tutorial = {
       ...tutorialState.value,
-      completedSteps: completedSteps.value // Convert Set to Array for storage
+      completedSteps: Array.from(completedSteps.value) // Convert Set to Array for storage
     } as any
     
     setStorageItem(STORAGE_KEYS.USER_PREFERENCES, preferences)
@@ -255,11 +260,38 @@ export const useTutorialStore = defineStore('tutorial', () => {
       
       if (preferences?.tutorial) {
         const tutorial = preferences.tutorial
-        isActive.value = tutorial.isActive
-        currentStep.value = tutorial.currentStep
-        completedSteps.value = new Set(tutorial.completedSteps)
-        version.value = tutorial.version
-        hasSeenWelcome.value = tutorial.hasSeenWelcome
+        
+        // Validate tutorial object structure
+        if (typeof tutorial !== 'object' || tutorial === null) {
+          console.warn('Invalid tutorial state structure')
+          return false
+        }
+        
+        isActive.value = Boolean(tutorial.isActive ?? false)
+        currentStep.value = Number(tutorial.currentStep ?? 0)
+        
+        // Ensure completedSteps is an array before creating Set
+        let stepsArray: string[] = []
+        if (tutorial.completedSteps) {
+          if (Array.isArray(tutorial.completedSteps)) {
+            // Filter out any non-string values
+            stepsArray = tutorial.completedSteps.filter((step: unknown): step is string => 
+              typeof step === 'string'
+            )
+          } else if (typeof tutorial.completedSteps === 'object' && tutorial.completedSteps !== null) {
+            // Try to convert object/Set-like structure to array
+            try {
+              stepsArray = Array.from(tutorial.completedSteps as Iterable<string>)
+            } catch {
+              // If conversion fails, use empty array
+              stepsArray = []
+            }
+          }
+        }
+        
+        completedSteps.value = new Set(stepsArray)
+        version.value = String(tutorial.version ?? TUTORIAL_VERSION)
+        hasSeenWelcome.value = Boolean(tutorial.hasSeenWelcome ?? false)
         
         return true
       }
@@ -267,6 +299,12 @@ export const useTutorialStore = defineStore('tutorial', () => {
       return false
     } catch (error) {
       console.warn('Failed to load tutorial state:', error)
+      // Reset to default state on error
+      completedSteps.value = new Set()
+      isActive.value = false
+      currentStep.value = 0
+      hasSeenWelcome.value = false
+      version.value = TUTORIAL_VERSION
       return false
     }
   }

@@ -10,6 +10,16 @@ export interface DifficultyConfig {
   hard: { minGivens: 24; maxGivens: 28 };
 }
 
+export interface CellChange {
+  row: number;
+  col: number;
+  oldValue: number;
+  newValue: number;
+  timestamp: number;
+}
+
+export type SudokuNotes = Set<number>[][]; // 9x9 array of Sets for pencil marks
+
 export interface GameState {
   grid: SudokuGrid;
   givensMask: GivensMask;
@@ -19,6 +29,8 @@ export interface GameState {
   elapsedTime: number;
   isComplete: boolean;
   activeCell: { row: number; col: number } | null;
+  history: CellChange[];
+  notes: SudokuNotes;
 }
 
 export interface TutorialStep {
