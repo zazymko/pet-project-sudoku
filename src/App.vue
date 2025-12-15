@@ -123,19 +123,30 @@ const hasGameProgress = computed(() => {
 
 const progressPercentage = computed(() => {
   // Check if grid is initialized
-  if (!gameStore.grid || gameStore.grid.length === 0) {
+  if (!gameStore.grid || gameStore.grid.length === 0 || !gameStore.givensMask || gameStore.givensMask.length === 0) {
     return 0
   }
 
-  let filledCells = 0
+  // Count only user-filled cells (excluding givens)
+  let userFilledCells = 0
+  let totalEmptyCells = 0
+
   for (let row = 0; row < 9; row++) {
     for (let col = 0; col < 9; col++) {
-      if (gameStore.grid[row][col] !== 0) {
-        filledCells++
+      // Count empty cells (non-givens that need to be filled)
+      if (!gameStore.givensMask[row][col]) {
+        totalEmptyCells++
+        // If cell is filled by user, count it
+        if (gameStore.grid[row][col] !== 0) {
+          userFilledCells++
+        }
       }
     }
   }
-  return Math.round((filledCells / 81) * 100)
+
+  // Calculate percentage based on user-filled cells vs total empty cells
+  if (totalEmptyCells === 0) return 100
+  return Math.round((userFilledCells / totalEmptyCells) * 100)
 })
 
 // Event handlers

@@ -50,7 +50,7 @@ export const useGameStore = defineStore('game', () => {
 
   // Actions
   function newGame(selectedDifficulty: Difficulty = 'easy') {
-    // Stop current timer
+    // Stop current timer completely
     stopTimer()
     
     // Generate new puzzle
@@ -61,16 +61,21 @@ export const useGameStore = defineStore('game', () => {
     givensMask.value = puzzle.givensMask.map(row => [...row])
     solution.value = copyGrid(puzzle.solution)
     difficulty.value = selectedDifficulty
-    startTime.value = Date.now()
-    elapsedTime.value = 0
+    elapsedTime.value = 0 // Reset timer to 0
+    startTime.value = Date.now() // Reset start time
     isComplete.value = false
     activeCell.value = null
     conflicts.value = new Set()
     history.value = [] // Reset history
     notes.value = Array(9).fill(null).map(() => Array(9).fill(null).map(() => new Set())) // Reset notes
     
-    // Start timer
-    startTimer()
+    // Start timer only if tab is visible
+    if (!document.hidden) {
+      startTimer()
+    }
+    
+    // Auto-save initial state
+    saveGame()
   }
 
   function resetGame() {
@@ -211,11 +216,16 @@ export const useGameStore = defineStore('game', () => {
   function startTimer() {
     if (isTimerRunning.value || isComplete.value) return
     
+    // Don't start timer if tab is hidden
+    if (document.hidden) {
+      return
+    }
+    
     isTimerRunning.value = true
     startTime.value = Date.now() - (elapsedTime.value * 1000)
     
     timerInterval = setInterval(() => {
-      // Pause timer when tab is not visible (Page Visibility API)
+      // Don't update timer when tab is not visible
       if (document.hidden) {
         return
       }
@@ -224,7 +234,7 @@ export const useGameStore = defineStore('game', () => {
         elapsedTime.value = Math.floor((Date.now() - startTime.value) / 1000)
         
         // Auto-save every 30 seconds
-        if (elapsedTime.value % 30 === 0) {
+        if (elapsedTime.value % 30 === 0 && elapsedTime.value > 0) {
           saveGame()
         }
       }
@@ -236,16 +246,43 @@ export const useGameStore = defineStore('game', () => {
   
   function handleVisibilityChange() {
     if (document.hidden) {
-      // Tab is hidden - pause timer by adjusting startTime
+      // Tab is hidden - pause timer by saving current elapsed time and stopping interval
       if (isTimerRunning.value && !isComplete.value) {
-        // Save current elapsed time
+        // Save current elapsed time before pausing
         elapsedTime.value = Math.floor((Date.now() - startTime.value) / 1000)
+        
+        // Stop the interval
+        if (timerInterval) {
+          clearInterval(timerInterval)
+          timerInterval = null
+        }
+        
+        // Mark as not running (paused)
+        isTimerRunning.value = false
+        
         saveGame()
       }
     } else {
-      // Tab is visible again - resume timer
-      if (isTimerRunning.value && !isComplete.value) {
+      // Tab is visible again - resume timer if game is not complete
+      if (!isComplete.value && !isTimerRunning.value) {
+        // Restart timer with current elapsed time
         startTime.value = Date.now() - (elapsedTime.value * 1000)
+        isTimerRunning.value = true
+        
+        timerInterval = setInterval(() => {
+          if (document.hidden) {
+            return
+          }
+          
+          if (!isComplete.value) {
+            elapsedTime.value = Math.floor((Date.now() - startTime.value) / 1000)
+            
+            // Auto-save every 30 seconds
+            if (elapsedTime.value % 30 === 0 && elapsedTime.value > 0) {
+              saveGame()
+            }
+          }
+        }, 1000)
       }
     }
   }
