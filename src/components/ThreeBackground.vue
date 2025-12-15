@@ -1,9 +1,5 @@
 <template>
-  <canvas
-    ref="canvasRef"
-    class="three-background"
-    :class="{ 'three-disabled': !isEnabled }"
-  />
+  <canvas ref="canvasRef" class="three-background" :class="{ 'three-disabled': !isEnabled }" />
 </template>
 
 <script setup lang="ts">
@@ -48,12 +44,17 @@ let isLowPerformance = false
 const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
 const isLowEndDevice = isMobile || navigator.hardwareConcurrency <= 2
 
+// Helper to check if we're in test environment
+const isTestEnv = () => typeof process !== 'undefined' && process.env.NODE_ENV === 'test'
+
 function initThree() {
   if (!canvasRef.value || !props.isEnabled) {
-    console.warn('Three.js: Canvas ref or isEnabled check failed', { 
-      hasCanvas: !!canvasRef.value, 
-      isEnabled: props.isEnabled 
-    })
+    if (!isTestEnv()) {
+      console.warn('Three.js: Canvas ref or isEnabled check failed', {
+        hasCanvas: !!canvasRef.value,
+        isEnabled: props.isEnabled
+      })
+    }
     return
   }
 
@@ -79,7 +80,7 @@ function initThree() {
       antialias: !isLowEndDevice,
       powerPreference: isLowEndDevice ? 'low-power' : 'high-performance'
     })
-    
+
     renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isLowEndDevice ? 1 : 2))
     renderer.setClearColor(0x000000, 0)
@@ -94,15 +95,20 @@ function initThree() {
     window.addEventListener('resize', handleResize)
     window.addEventListener('mousemove', handleMouseMove)
 
-    console.log('Three.js background initialized successfully', {
-      cubes: cubes.length,
-      spheres: spheres.length,
-      isMobile,
-      isLowEndDevice
-    })
+    if (!isTestEnv()) {
+      console.log('Three.js background initialized successfully', {
+        cubes: cubes.length,
+        spheres: spheres.length,
+        isMobile,
+        isLowEndDevice
+      })
+    }
 
   } catch (error) {
-    console.error('Failed to initialize Three.js background:', error)
+    // Only log errors in non-test environments
+    if (!isTestEnv()) {
+      console.error('Failed to initialize Three.js background:', error)
+    }
     cleanup()
   }
 }
@@ -128,11 +134,11 @@ function createGeometries() {
   // Distribute cubes across screen zones (avoiding center where content is)
   for (let i = 0; i < cubeCount; i++) {
     const cube = new THREE.Mesh(cubeGeometry, cubeMaterial.clone())
-    
+
     // Distribute objects in zones: left, right, top, bottom - avoiding center
     const zone = i % 4 // 0: left, 1: right, 2: top, 3: bottom
     let x, y, z
-    
+
     switch (zone) {
       case 0: // Left side
         x = -15 + Math.random() * -10 // -25 to -15
@@ -155,19 +161,19 @@ function createGeometries() {
         z = (Math.random() - 0.5) * 12 - 3
         break
     }
-    
+
     cube.position.set(x, y, z)
-    
+
     // Random rotation
     cube.rotation.x = Math.random() * Math.PI
     cube.rotation.y = Math.random() * Math.PI
     cube.rotation.z = Math.random() * Math.PI
-    
+
     // Larger scale for better visibility - store original for pulsing animation
     const scale = 0.8 + Math.random() * 1.8
     cube.scale.setScalar(scale)
     cube.userData.originalScale = scale
-    
+
     cubes.push(cube)
     scene.add(cube)
   }
@@ -186,11 +192,11 @@ function createGeometries() {
   // Distribute spheres across screen zones
   for (let i = 0; i < sphereCount; i++) {
     const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial.clone())
-    
+
     // Distribute in zones similar to cubes
     const zone = i % 4
     let x, y, z
-    
+
     switch (zone) {
       case 0: // Left side
         x = -12 + Math.random() * -8 // -20 to -12
@@ -213,14 +219,14 @@ function createGeometries() {
         z = (Math.random() - 0.5) * 10 - 2
         break
     }
-    
+
     sphere.position.set(x, y, z)
-    
+
     // Larger scale for better visibility - store original for pulsing
     const scale = 1.0 + Math.random() * 1.5
     sphere.scale.setScalar(scale)
     sphere.userData.originalScale = scale
-    
+
     spheres.push(sphere)
     scene.add(sphere)
   }
@@ -259,11 +265,11 @@ function animate() {
   if (lastFrameTime > 0) {
     const deltaTime = currentTime - lastFrameTime
     frameCount++
-    
+
     if (frameCount % 60 === 0) {
       fps = 1000 / deltaTime
       isLowPerformance = fps < 30
-      
+
       // Reduce quality if performance is poor
       if (isLowPerformance && !isLowEndDevice) {
         renderer.setPixelRatio(1)
@@ -281,7 +287,7 @@ function animate() {
   const parallaxStrength = isLowPerformance ? 0.02 : 0.05
   targetRotation.x = mouse.y * parallaxStrength
   targetRotation.y = mouse.x * parallaxStrength
-  
+
   currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05
   currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05
 
@@ -289,20 +295,20 @@ function animate() {
   cubes.forEach((cube, index) => {
     const time = currentTime * 0.001
     const speed = isLowPerformance ? 0.5 : 1.2 // Increased speed
-    
+
     // Faster rotation for more dynamic effect
     cube.rotation.x += 0.008 * speed
     cube.rotation.y += 0.01 * speed
     cube.rotation.z += 0.005 * speed
-    
+
     // More pronounced floating motion
     cube.position.y += Math.sin(time * 0.8 + index * 0.5) * 0.02 * speed
     cube.position.x += Math.cos(time * 0.6 + index * 0.3) * 0.015 * speed
-    
+
     // Apply parallax with stronger effect
     cube.rotation.x += currentRotation.x * 0.5 * (index % 2 === 0 ? 1 : -1)
     cube.rotation.y += currentRotation.y * 0.5 * (index % 2 === 0 ? 1 : -1)
-    
+
     // Subtle pulsing scale effect
     const pulseScale = 1 + Math.sin(time * 2 + index) * 0.05
     cube.scale.setScalar(cube.userData.originalScale * pulseScale)
@@ -312,21 +318,21 @@ function animate() {
   spheres.forEach((sphere, index) => {
     const time = currentTime * 0.001
     const speed = isLowPerformance ? 0.4 : 1.0 // Increased speed
-    
+
     // Faster rotation
     sphere.rotation.x += 0.005 * speed
     sphere.rotation.y += 0.006 * speed
     sphere.rotation.z += 0.003 * speed
-    
+
     // More pronounced floating motion
     sphere.position.x += Math.sin(time * 0.7 + index * 0.4) * 0.015 * speed
     sphere.position.y += Math.cos(time * 0.5 + index * 0.6) * 0.012 * speed
     sphere.position.z += Math.sin(time * 0.4 + index * 0.3) * 0.01 * speed
-    
+
     // Apply parallax with stronger effect
     sphere.position.x += currentRotation.y * 3 * (index % 2 === 0 ? 1 : -1)
     sphere.position.y += currentRotation.x * 3 * (index % 2 === 0 ? 1 : -1)
-    
+
     // Pulsing scale effect
     const pulseScale = 1 + Math.sin(time * 1.5 + index * 0.7) * 0.08
     sphere.scale.setScalar(sphere.userData.originalScale * pulseScale)
@@ -401,7 +407,7 @@ function cleanup() {
     if (cube.geometry) cube.geometry.dispose()
     if (cube.material instanceof THREE.Material) cube.material.dispose()
   })
-  
+
   spheres.forEach(sphere => {
     if (sphere.geometry) sphere.geometry.dispose()
     if (sphere.material instanceof THREE.Material) sphere.material.dispose()
@@ -432,7 +438,9 @@ watch(() => props.isEnabled, (enabled) => {
 })
 
 watch(() => props.isDark, (newVal) => {
-  console.log('props.isDark changed to:', newVal, ' - Reinitializing Three.js')
+  if (!isTestEnv()) {
+    console.log('props.isDark changed to:', newVal, ' - Reinitializing Three.js')
+  }
   cleanup() // Clean up old scene
   initThree() // Initialize new scene with updated theme
 })
@@ -457,7 +465,8 @@ onUnmounted(() => {
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 0; /* Changed from -1 to 0 to be above background but below content */
+  z-index: 0;
+  /* Changed from -1 to 0 to be above background but below content */
   pointer-events: none;
   opacity: 1;
   transition: opacity 0.3s ease;
@@ -472,12 +481,14 @@ onUnmounted(() => {
 /* Reduce opacity on mobile for better readability */
 @media (max-width: 768px) {
   .three-background {
-    opacity: 0.6; /* Increased from 0.4 to 0.6 */
+    opacity: 0.6;
+    /* Increased from 0.4 to 0.6 */
   }
 }
 
 /* Disable on very small screens or low-end devices */
-@media (max-width: 480px), (max-height: 480px) {
+@media (max-width: 480px),
+(max-height: 480px) {
   .three-background {
     display: none;
   }

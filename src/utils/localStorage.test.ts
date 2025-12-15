@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { 
   getStorageItem, 
   setStorageItem, 
@@ -22,8 +22,16 @@ Object.defineProperty(window, 'localStorage', {
 })
 
 describe('localStorage utilities', () => {
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
     vi.clearAllMocks()
+    // Mock console.warn to suppress expected error messages in tests
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    consoleWarnSpy.mockRestore()
   })
 
   describe('getStorageItem', () => {

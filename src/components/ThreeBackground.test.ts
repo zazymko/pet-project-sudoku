@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { fc } from '@fast-check/vitest'
 import { mount } from '@vue/test-utils'
 import ThreeBackground from './ThreeBackground.vue'
@@ -55,7 +55,16 @@ vi.mock('three', () => {
 })
 
 describe('ThreeBackground', () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+  let consoleLogSpy: ReturnType<typeof vi.spyOn>
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
+    // Mock console methods to suppress expected WebGL errors and logs in tests
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    
     // Mock requestAnimationFrame
     global.requestAnimationFrame = vi.fn((cb) => {
       setTimeout(cb, 16)
@@ -80,6 +89,9 @@ describe('ThreeBackground', () => {
   
   afterEach(() => {
     vi.clearAllMocks()
+    consoleErrorSpy.mockRestore()
+    consoleLogSpy.mockRestore()
+    consoleWarnSpy.mockRestore()
   })
 
   it('renders canvas element', () => {

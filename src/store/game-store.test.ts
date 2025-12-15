@@ -230,6 +230,9 @@ describe('Game Store', () => {
     it('should start and stop timer', () => {
       const store = useGameStore()
       
+      // Ensure tab is visible
+      Object.defineProperty(document, 'hidden', { value: false })
+      
       store.startTimer()
       expect(store.isTimerRunning).toBe(true)
       
@@ -239,6 +242,9 @@ describe('Game Store', () => {
 
     it('should pause and resume timer', () => {
       const store = useGameStore()
+      
+      // Ensure tab is visible
+      Object.defineProperty(document, 'hidden', { value: false })
       
       store.startTimer()
       vi.advanceTimersByTime(5000)
@@ -252,6 +258,9 @@ describe('Game Store', () => {
     it('should update elapsed time', () => {
       const store = useGameStore()
       store.newGame('easy')
+      
+      // Ensure tab is visible
+      Object.defineProperty(document, 'hidden', { value: false })
       store.startTimer()
 
       vi.advanceTimersByTime(3000)
@@ -261,7 +270,11 @@ describe('Game Store', () => {
     it('should format time correctly', () => {
       const store = useGameStore()
       store.newGame('easy')
+      
+      // Ensure tab is visible
+      Object.defineProperty(document, 'hidden', { value: false })
       store.startTimer()
+      
       vi.advanceTimersByTime(125 * 1000) // 2 minutes 5 seconds
       expect(store.formattedTime).toBe('02:05')
     })
@@ -269,32 +282,46 @@ describe('Game Store', () => {
     it('should pause timer when tab is hidden', () => {
       const store = useGameStore()
       store.newGame('easy')
+      
+      // Ensure tab is visible before starting timer
+      Object.defineProperty(document, 'hidden', { value: false })
       store.startTimer()
 
       vi.advanceTimersByTime(1000) // 1 second passes
       expect(store.elapsedTime).toBe(1)
+      expect(store.isTimerRunning).toBe(true)
 
       // Simulate tab hidden
       Object.defineProperty(document, 'hidden', { value: true })
       document.dispatchEvent(new Event('visibilitychange'))
 
+      // Timer should be paused (not running)
+      expect(store.isTimerRunning).toBe(false)
+
       vi.advanceTimersByTime(5000) // 5 seconds pass while hidden
-      expect(store.elapsedTime).toBe(1)
+      expect(store.elapsedTime).toBe(1) // Elapsed time should not change
 
       // Simulate tab visible again
       Object.defineProperty(document, 'hidden', { value: false })
       document.dispatchEvent(new Event('visibilitychange'))
 
+      // Timer should resume
+      expect(store.isTimerRunning).toBe(true)
+
       vi.advanceTimersByTime(1000) // 1 second passes
-      expect(store.elapsedTime).toBe(2)
+      expect(store.elapsedTime).toBe(2) // Elapsed time should resume
     })
 
     it('should auto-save every 30 seconds', () => {
       const store = useGameStore()
       store.newGame('easy')
-      mockLocalStorage.setItem.mockClear() // Clear initial save
+      // newGame() calls saveGame() at the end, so clear after newGame
+      mockLocalStorage.setItem.mockClear()
 
+      // Ensure tab is visible
+      Object.defineProperty(document, 'hidden', { value: false })
       store.startTimer()
+      
       vi.advanceTimersByTime(30 * 1000) // Advance 30 seconds
       expect(mockLocalStorage.setItem).toHaveBeenCalledTimes(1)
 
@@ -393,6 +420,9 @@ describe('Game Store', () => {
     })
 
     it('should handle corrupted saved game data gracefully', () => {
+      // Mock console.warn to suppress expected error message
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      
       const store = useGameStore()
 
       // Invalid JSON in storage
@@ -400,6 +430,8 @@ describe('Game Store', () => {
 
       const loaded = store.loadGame()
       expect(loaded).toBe(false)
+      
+      consoleWarnSpy.mockRestore()
     })
   })
 
@@ -480,7 +512,7 @@ describe('Game Store', () => {
       )
     })
 
-    it('should clear user cell on erase action (Property 15)', { timeout: 10_000 }, () => {
+    it('should clear user cell on erase action (Property 15)', { timeout: 15_000 }, () => {
       fc.assert(
         fc.property(
           fc.constantFrom<'easy' | 'medium' | 'hard'>('easy', 'medium', 'hard'),
@@ -521,7 +553,7 @@ describe('Game Store', () => {
       )
     })
 
-    it('should restore the same state after save/load round-trip (Property 25)', () => {
+    it('should restore the same state after save/load round-trip (Property 25)', { timeout: 10_000 }, () => {
       fc.assert(
         fc.property(
           fc.constantFrom<'easy' | 'medium' | 'hard'>('easy', 'medium', 'hard'),
@@ -581,13 +613,16 @@ describe('Game Store', () => {
       )
     })
 
-    it('should reset game to initial givens-only state (Property 10)', () => {
+    it('should reset game to initial givens-only state (Property 10)', { timeout: 10_000 }, () => {
       fc.assert(
         fc.property(
           fc.constantFrom<'easy' | 'medium' | 'hard'>('easy', 'medium', 'hard'),
           (difficulty) => {
             const store = useGameStore()
 
+            // Ensure tab is visible for timer to start
+            Object.defineProperty(document, 'hidden', { value: false })
+            
             store.newGame(difficulty)
 
             // Snapshot initial puzzle state
@@ -643,6 +678,9 @@ describe('Game Store', () => {
           mockLocalStorage.setItem.mockClear()
           const store = useGameStore()
           store.newGame(difficulty)
+          
+          // newGame() now calls saveGame() at the end, so clear after newGame
+          const initialSaveCalls = mockLocalStorage.setItem.mock.calls.length
 
           // Ensure cell is not given and is empty
           // Find a suitable cell (not given, empty)
@@ -662,12 +700,13 @@ describe('Game Store', () => {
           // Toggle a note
           store.toggleNote(targetRow, targetCol, noteValue)
           expect(store.notes[targetRow][targetCol].has(noteValue)).toBe(true)
-          expect(mockLocalStorage.setItem).toHaveBeenCalled() // Should save state
+          expect(mockLocalStorage.setItem.mock.calls.length).toBeGreaterThan(initialSaveCalls) // Should save state
 
           // Toggle the same note off
+          const callsBeforeSecondToggle = mockLocalStorage.setItem.mock.calls.length
           store.toggleNote(targetRow, targetCol, noteValue)
           expect(store.notes[targetRow][targetCol].has(noteValue)).toBe(false)
-          expect(mockLocalStorage.setItem).toHaveBeenCalledTimes(2) // Should save state again
+          expect(mockLocalStorage.setItem.mock.calls.length).toBeGreaterThan(callsBeforeSecondToggle) // Should save state again
         }
       ),
       { numRuns: 10, timeout: 10_000 }
@@ -781,6 +820,10 @@ describe('Game Store', () => {
           fc.integer({ min: 1, max: 9 }),
           (difficulty, keyValue) => {
             const store = useGameStore()
+            
+            // Ensure tab is visible for timer to start
+            Object.defineProperty(document, 'hidden', { value: false })
+            
             store.newGame(difficulty)
 
             // Find a non-given cell

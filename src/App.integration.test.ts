@@ -28,11 +28,22 @@ Object.defineProperty(window, 'localStorage', {
 })
 
 describe('App Integration Tests', () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+  let consoleLogSpy: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
     vi.clearAllMocks()
     // Clear storage
     Object.keys(storage).forEach(key => delete storage[key])
     setActivePinia(createPinia())
+    // Mock console methods to suppress expected Three.js WebGL errors and logs in tests
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore()
+    consoleLogSpy.mockRestore()
   })
 
   describe('Complete game flow', () => {

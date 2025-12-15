@@ -133,8 +133,8 @@ describe('Theme Store', () => {
       const store = useThemeStore()
       
       store.applyPreset('green')
-      expect(store.primaryColor).toBe('#10b981')
-      expect(store.accentColor).toBe('#047857')
+      expect(store.primaryColor).toBe('#22c55e') // success.DEFAULT
+      expect(store.accentColor).toBe('#16a34a') // success.dark
     })
   })
 

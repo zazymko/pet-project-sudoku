@@ -143,6 +143,10 @@ export const useThemeStore = defineStore('theme', () => {
       primary: '#6366f1',
       accent: '#4338ca'
     },
+    green: {
+      primary: '#22c55e', // success.DEFAULT
+      accent: '#16a34a'   // success.dark
+    },
     teal: {
       primary: '#2dd4bf',
       accent: '#14b8a6'

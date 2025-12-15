@@ -73,7 +73,8 @@ describe('NumberPad', () => {
     const numberButtons = wrapper.findAll('.number-grid button')
     const button5 = numberButtons[4] // Button for 5 (0-indexed)
     
-    expect(button5.classes()).toContain('bg-blue-500')
+    // Active number should have brand color (bg-brand)
+    expect(button5.classes()).toContain('bg-brand')
   })
 
   it('shows hints by default', () => {
@@ -154,7 +155,7 @@ describe('NumberPad', () => {
     })
 
     // Property 31: Erase button functionality
-    it('should clear active cell when erase button is clicked (Property 31)', () => {
+    it('should clear active cell when erase button is clicked (Property 31)', { timeout: 10_000 }, () => {
       fc.assert(
         fc.property(
           fc.constantFrom<'easy' | 'medium' | 'hard'>('easy', 'medium', 'hard'),

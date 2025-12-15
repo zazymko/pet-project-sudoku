@@ -16,10 +16,18 @@ Object.defineProperty(window, 'localStorage', {
 })
 
 describe('Tutorial Store', () => {
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     mockLocalStorage.getItem.mockReturnValue(null)
+    // Mock console.warn to suppress expected error messages in tests
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    consoleWarnSpy.mockRestore()
   })
 
   describe('tutorial initialization', () => {
