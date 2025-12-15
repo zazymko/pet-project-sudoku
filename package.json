@@ -1,0 +1,47 @@
+{
+  "name": "sudoku-web-app",
+  "version": "1.0.0",
+  "description": "Modern adaptive Sudoku web app built with Vue 3, TypeScript, and Three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "type-check": "vue-tsc --noEmit",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:run": "vitest run"
+  },
+  "keywords": [
+    "sudoku",
+    "vue3",
+    "typescript",
+    "threejs",
+    "game"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@types/three": "^0.182.0",
+    "@vitejs/plugin-vue": "^6.0.3",
+    "pinia": "^3.0.4",
+    "three": "^0.182.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7",
+    "vue": "^3.5.25"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "^0.2.4",
+    "@types/node": "^25.0.2",
+    "@vue/test-utils": "^2.4.6",
+    "@vue/tsconfig": "^0.8.1",
+    "autoprefixer": "^10.4.23",
+    "fast-check": "^4.4.0",
+    "jsdom": "^27.3.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.19",
+    "terser": "^5.44.1",
+    "vitest": "^4.0.15",
+    "vue-tsc": "^3.1.8"
+  }
+}

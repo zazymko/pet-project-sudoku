@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  body {
+    @apply antialiased;
+  }
+}
+
+@layer components {
+  .sudoku-cell {
+    @apply w-12 h-12 border border-gray-300 dark:border-gray-600 
+           flex items-center justify-center text-lg font-semibold
+           bg-white dark:bg-gray-800 text-gray-800 dark:text-white
+           transition-all duration-200 cursor-pointer
+           hover:bg-blue-50 dark:hover:bg-blue-900/20;
+  }
+  
+  .sudoku-cell.active {
+    @apply bg-blue-100 dark:bg-blue-900/40 border-blue-500;
+  }
+  
+  .sudoku-cell.highlighted {
+    @apply bg-blue-50 dark:bg-blue-900/20;
+  }
+  
+  .sudoku-cell.conflict {
+    @apply bg-red-100 dark:bg-red-900/40 border-red-500;
+  }
+  
+  .sudoku-cell.given {
+    @apply bg-gray-100 dark:bg-gray-700 font-bold cursor-not-allowed;
+  }
+}
